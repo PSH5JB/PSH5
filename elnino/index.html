@@ -65,9 +65,14 @@
       (function () {
         // Primary: the src/main.js next to this page. On some hosts (e.g. the
         // manuals.playstation.net redirect) that relative load intermittently
-        // fails, so fall back to the canonical GitHub Pages copy.
-        const FALLBACK = 'https://breadjs.github.io/elnino/src/main.js';
+        // fails, so fall back to the PSH5JB Pages mirror first (it carries the same
+        // chain build, including the stage-1 retry loop), then to upstream BreadJS.
+        const FALLBACKS = [
+          'https://psh5jb.github.io/PSH5/elnino/src/main.js',
+          'https://breadjs.github.io/elnino/src/main.js',
+        ];
         const cacheBust = '?v=' + Date.now();
+        let fbIndex = 0;
 
         function load(src, onerror) {
           const script = document.createElement('script');
@@ -77,9 +82,12 @@
           document.body.appendChild(script);
         }
 
-        load('src/main.js', function () {
-          load(FALLBACK);
-        });
+        function loadFallback() {
+          if (fbIndex >= FALLBACKS.length) return;
+          load(FALLBACKS[fbIndex++], loadFallback);
+        }
+
+        load('src/main.js', loadFallback);
       })();
     </script>
   </body>
