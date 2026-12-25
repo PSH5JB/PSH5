@@ -61,7 +61,8 @@ body::before {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 24px;
+  flex-wrap: wrap;
+  gap: 12px 24px;
   width: 100%;
   flex: none;
 }
@@ -110,8 +111,10 @@ h1 em { color: var(--accent); font-style: normal; }
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
-  gap: 20px;
+  flex-wrap: wrap;
+  gap: 8px 20px;
   margin-left: auto;
+  min-width: 0;
   text-align: right;
 }
 
