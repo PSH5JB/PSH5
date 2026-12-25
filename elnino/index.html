@@ -3,9 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#071522" />
+    <meta name="theme-color" content="#07090f" />
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-    <title>ElNino — PS5 14.22 / 14.23 FontRanges native bootstrap</title>
+    <title>ElNino — PS5 14.00–14.42 native bootstrap</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
@@ -14,21 +14,21 @@
         <div class="brand-row">
           <img class="project-logo" src="project-logo.png" alt="ElNino" />
           <div class="brand-copy">
-            <h1>ElNino</h1>
+            <h1><em>El</em>Nino <span class="logo-ver">14.00&ndash;14.42</span></h1>
             <p class="creators">by <strong>BreadJS</strong>, <strong>Ascend</strong> &amp; <strong>GK1899</strong></p>
-            <p class="fw-detect" id="fw-detect" aria-live="polite" hidden>Detecting firmware…</p>
           </div>
         </div>
         <div class="credits-area">
-          <div class="credits" aria-label="Credits">
-            <p><strong>SSN (Jaden Miller)</strong> — Gave us userland R/W</p>
-            <p><strong>TFujiwara</strong> — Gave NaN subscription for GLM 5.3</p>
-            <p><strong>discodrew</strong> — For using Claude subscription</p>
-          </div>
-          <aside class="community-thanks" aria-label="Community thanks">
-            <strong>UnknownLabs community</strong>
+          <div class="community-thanks" aria-label="Community thanks">
+            <strong>UnknownLabs</strong>
             <span>Thanks for the ride and the fun calls.</span>
-          </aside>
+          </div>
+          <div class="credits" aria-label="Credits">
+            <p><strong>SSN (Jaden Miller)</strong> &mdash; userland R/W</p>
+            <p><strong>TFujiwara</strong> &mdash; NaN subscription for GLM 5.3</p>
+            <p><strong>discodrew</strong> &mdash; for using Claude subscription</p>
+          </div>
+          <p class="fw-detect" id="fw-detect" aria-live="polite" hidden>Detecting firmware&hellip;</p>
         </div>
       </header>
 
@@ -36,14 +36,14 @@
         <div class="console-header">
           <div class="console-heading">
             <span class="console-icon" aria-hidden="true">&gt;_</span>
-            <h2>Logs</h2>
+            <h2>Output</h2>
           </div>
           <span class="console-status"><span class="status-dot" id="status-dot"></span><span id="status-text">Ready</span></span>
         </div>
         <div class="log-output" id="log-output" role="log" aria-live="polite" aria-relevant="additions">
           <pre id="console"></pre>
         </div>
-        <div class="console-footer"><span>CONSOLE OUTPUT</span><span id="log-count">native bootstrap</span></div>
+        <div class="console-footer"><span>Console output</span><span id="log-count">native bootstrap</span></div>
       </section>
 
       <p id="success-banner" class="success-banner" role="status" hidden></p>
@@ -51,11 +51,16 @@
       <p id="restart-banner" class="restart-banner" role="alert" hidden>
         &#9888; Something failed &mdash; please <strong>restart your PS5</strong> and reload this page to try again.
       </p>
+
+      <p class="site-foot">PSH5JB <b>//</b> ElNino page &middot; FontRanges native bootstrap &middot; made by &lt;/ElonTusk&gt;</p>
     </main>
 
+    <script>window.PROBE_SEND = true; /* VPS debug: chain beacons to /beacon/ */</script>
     <!-- Native bootstrap: load the modular src/ chain entry. src/main.js loads
          src/core.js (the logger that writes to #console above) and the rest of the
-         chain, then runs fontranges_main(). All on-screen output goes through #console. -->
+         chain, then runs fontranges_main(). All on-screen output goes through #console.
+         The page stays deliberately light (no canvases, QR image or vendor scripts):
+         stage 1 grooms the JS heap and foreign allocations make it miss. -->
     <script>
       (function () {
         // Primary: the src/main.js next to this page. On some hosts (e.g. the
