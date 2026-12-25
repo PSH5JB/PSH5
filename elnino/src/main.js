@@ -149,10 +149,22 @@ async function main() {
     // bytes, so the ELF is corrupt/truncated. raw.githubusercontent.com serves
     // it raw: application/octet-stream, real Content-Length, no gzip, 200 direct
     // (no redirect). Change the owner/repo/branch here if you fork or rename.
-    const pmUrl = 'http://167.99.91.255/elnino/payloads/pldmgr_v0.6.6.elf';
+    const TILE_URL = 'https://raw.githubusercontent.com/PSH5JB/PSH5/main/elnino/payloads/ps514wkal-v1.0.7.elf';
+    // ?tile=1 (or ?autoloader=1) hands the Home-Screen autoloader installer to
+    // elfldr instead of Payload Manager. That installer caches ElNino into the
+    // browser, writes /data/elnino_autoloader/autoload.elf and registers the
+    // "PS5 14.xx JB" app (HOST00014), so later boots run offline from the tile.
+    // Served from raw.githubusercontent.com: GitHub Pages gzips the .elf and
+    // elfldr's sceHttp fetch cannot inflate it, raw does not.
+    const wantTile = /[?&](?:tile|autoloader)=1\b/.test(window.location.search || '');
+    const pmUrl = wantTile
+      ? TILE_URL
+      : 'http://167.99.91.255/elnino/payloads/pldmgr_v0.6.6.elf';
     const dest = 'http://127.0.0.1:9021/?uri=' + encodeURIComponent(pmUrl);
     logger.info('');
-    logger.info('=== Jailbreak complete — loading PS5 Payload Manager v0.6.6 now… ===');
+    logger.info(wantTile
+      ? '=== Jailbreak complete - installing the PS5 14.xx JB tile now ==='
+      : '=== Jailbreak complete - loading PS5 Payload Manager v0.6.6 now ===');
     logger.info(`via elfldr: ${dest}`);
     setTimeout(() => { try { window.location.href = dest; } catch (e) {} }, 3000);
   } catch (e) {

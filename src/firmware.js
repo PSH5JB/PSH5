@@ -57,7 +57,7 @@ if (elninoVersion) {
   window.elninoMode = { version: elninoVersion };
   if (!/\/elnino\/(index\.html)?$/.test(location.pathname)) {
     window.elninoHandoff = true;
-    setTimeout(function () { location.replace(new URL("elnino/", location.href).href); }, 700);
+    setTimeout(function () { location.replace(new URL("elnino/", location.href).href + location.search); }, 700);
   }
 }
 
