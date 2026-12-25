@@ -71,6 +71,10 @@ async function runElnino() {
 }
 
 async function run() {
+  if (window.elninoHandoff) {
+    writeLog(`FW ${window.elninoMode.version} - ElNino needs a clean heap, opening its own page`, "info");
+    return;
+  }
   if (window.elninoMode) {
     await runElnino();
     return;

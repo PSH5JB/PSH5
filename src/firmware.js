@@ -50,9 +50,15 @@ const elninoVersion = elninoFirmware.includes(detectRawFirmware(firmwareUserAgen
 
 window.fw_str = firmwareVersion;
 
-// 14.x consoles run the ElNino chain inside this page (site.js branches on it).
+// ElNino's stage-1 groom needs a quiet JS heap: on this page the Relapse scripts,
+// canvases and QR image keep the spray from ever landing (measured 2026-12-25:
+// 18/18 misses here vs a hit on the standalone page). Hand off to elnino/.
 if (elninoVersion) {
   window.elninoMode = { version: elninoVersion };
+  if (!/\/elnino\/(index\.html)?$/.test(location.pathname)) {
+    window.elninoHandoff = true;
+    setTimeout(function () { location.replace(new URL("elnino/", location.href).href); }, 700);
+  }
 }
 
 window.firmware = {
