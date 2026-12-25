@@ -1,5 +1,5 @@
 # PS5 Relapse Exploit
-Supported firmware: 7.00 through 13.60.
+Supported firmware: 7.00 through 13.60 (Relapse) and 14.00 through 14.42 (ElNino, runs in-page from elnino/).
 
 ## Usage
 - In the network settings, set Primary DNS to `45.56.67.85` (Recommended)

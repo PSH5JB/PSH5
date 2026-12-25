@@ -53,7 +53,28 @@ function getWebKitBase() {
   throw new Error("WebKit base not found");
 }
 
+async function runElnino() {
+  writeLog("Credits: BreadJS, Ascend & GK1899 - ElNino chain (FW 14.00-14.42)", "info");
+  writeLog(`Agent: ${navigator.userAgent}`, "info");
+  writeLog(`Firmware: ${window.elninoMode.version}`, "info");
+  writeLog("Starting ElNino FontRanges chain");
+  await new Promise(function (resolve, reject) {
+    const script = document.createElement("script");
+    script.src = "elnino/src/main.js?v=" + Date.now();
+    script.onload = resolve;
+    script.onerror = function () {
+      reject(new Error("failed to load ElNino chain"));
+    };
+    document.body.appendChild(script);
+  });
+  // The chain runs itself once loaded; its logger is bridged to writeLog above.
+}
+
 async function run() {
+  if (window.elninoMode) {
+    await runElnino();
+    return;
+  }
   const rejection = window.firmware.rejection();
   if (rejection)
     throw new Error(rejection);

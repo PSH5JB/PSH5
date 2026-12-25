@@ -10,6 +10,9 @@ const supportedFirmware = [
   "7.61", "7.60", "7.40", "7.20", "7.01", "7.00",
 ];
 
+// ElNino chain (BreadJS, Ascend & GK1899) - runs in this page from /elnino/.
+const elninoFirmware = ["14.42", "14.40", "14.23", "14.22", "14.20", "14.10", "14.00"];
+
 function normalizeFw(raw) {
   const match = /^(\d+)\.(\d+)$/.exec(raw || "");
   if (!match) return raw || "";
@@ -17,7 +20,7 @@ function normalizeFw(raw) {
   return match[1] + "." + minor;
 }
 
-function detectFirmware(ua) {
+function detectRawFirmware(ua) {
   const text = String(ua || "");
   const patterns = [
     /PlayStation\s*5\/(\d+\.\d+)/i,
@@ -29,18 +32,32 @@ function detectFirmware(ua) {
   for (let i = 0; i < patterns.length; i++) {
     const hit = patterns[i].exec(text);
     if (!hit) continue;
-    const fw = normalizeFw(hit[1]);
-    if (supportedFirmware.includes(fw)) return fw;
+    return normalizeFw(hit[1]);
   }
   return "";
 }
 
+function detectFirmware(ua) {
+  const fw = detectRawFirmware(ua);
+  return fw && supportedFirmware.includes(fw) ? fw : "";
+}
+
 const firmwareUserAgent = navigator.userAgent || "";
 const firmwareVersion = detectFirmware(firmwareUserAgent);
+const elninoVersion = elninoFirmware.includes(detectRawFirmware(firmwareUserAgent))
+  ? detectRawFirmware(firmwareUserAgent)
+  : "";
 
 window.fw_str = firmwareVersion;
+
+// 14.x consoles run the ElNino chain inside this page (site.js branches on it).
+if (elninoVersion) {
+  window.elninoMode = { version: elninoVersion };
+}
+
 window.firmware = {
   rejection() {
+    if (elninoVersion) return null;
     if (!firmwareVersion) return "could not detect firmware";
     if (!supportedFirmware.includes(firmwareVersion)) {
       return "FW " + firmwareVersion + " is not supported";
@@ -52,6 +69,12 @@ window.firmware = {
 function paintFwLabel() {
   const el = document.getElementById("fw-label");
   if (!el) return;
+  if (elninoVersion) {
+    el.textContent = "FW " + elninoVersion + " - ElNino";
+    el.classList.add("fw-ok");
+    el.classList.remove("fw-bad");
+    return;
+  }
   const rejection = window.firmware.rejection();
   if (firmwareVersion && !rejection) {
     el.textContent = "FW " + firmwareVersion;
@@ -66,19 +89,21 @@ function paintFwLabel() {
 
 paintFwLabel();
 
-window.offsetsReady = new Promise(function (resolve, reject) {
-  if (!firmwareVersion) {
-    reject(new Error("could not detect firmware"));
-    return;
-  }
-  const script = document.createElement("script");
-  script.onload = function () { resolve(); };
-  script.onerror = function () {
-    reject(new Error("failed to load offsets/" + firmwareVersion + ".js"));
-  };
-  script.src = "offsets/" + firmwareVersion + ".js";
-  document.body.appendChild(script);
-});
+window.offsetsReady = elninoVersion
+  ? new Promise(function () {}) // never settles - ElNino chain runs instead
+  : new Promise(function (resolve, reject) {
+      if (!firmwareVersion) {
+        reject(new Error("could not detect firmware"));
+        return;
+      }
+      const script = document.createElement("script");
+      script.onload = function () { resolve(); };
+      script.onerror = function () {
+        reject(new Error("failed to load offsets/" + firmwareVersion + ".js"));
+      };
+      script.src = "offsets/" + firmwareVersion + ".js";
+      document.body.appendChild(script);
+    });
 
 window.loadBinary = function (url) {
   return new Promise(function (resolve, reject) {
