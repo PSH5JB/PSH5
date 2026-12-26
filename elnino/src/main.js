@@ -137,6 +137,17 @@ async function main() {
   show_success();
   logger.info(`pid = ${result.verdict}`);
 
+  // 13.60-style autoload: with kernel R/W live, drop the 14.xx payload set
+  // into /data/ps5_autoloader so later tile boots autoload it from /data.
+  set_status('Saving autoload payloads');
+  try {
+    logger.info('autoload: writing /data/ps5_autoloader ...');
+    logger.info('autoload: ' + (await autoload14_save()));
+  } catch (autoload_err) {
+    logger.error('autoload: ' + ((autoload_err && autoload_err.message) || autoload_err));
+  }
+
+
   // Chain is done and elfldr is up on 127.0.0.1:9021. Auto-load the Payload
   // Manager the same way the working button does: a TOP-LEVEL NAVIGATION to
   // elfldr's ?uri endpoint (NOT XHR -- a navigation to http://127.0.0.1 is not
@@ -150,8 +161,6 @@ async function main() {
     // it raw: application/octet-stream, real Content-Length, no gzip, 200 direct
     // (no redirect). Change the owner/repo/branch here if you fork or rename.
     const TILE_URL = 'https://raw.githubusercontent.com/PSH5JB/PSH5/main/elnino/payloads/ps514wkal-v1.0.7.elf';
-    // Served from raw.githubusercontent.com: GitHub Pages gzips the .elf and
-    // elfldr's sceHttp fetch cannot inflate it, raw does not.
     // Default: hand the Home-Screen autoloader installer to elfldr, so the
     // console gets the offline tile the way the 13.60 Relapse setup worked
     // (chain -> elfldr -> installer -> AppCache -> /data/elnino_autoloader/autoload.elf).
@@ -207,6 +216,103 @@ function show_success() {
     }
     set_status('Jailbroken');
   } catch (ignore) {}
+}
+//#endregion
+
+
+//#region 14.xx autoload (same end state the 13.60 Relapse page kexp.js wrote)
+// After the chain lands, fetch the 14.xx payload set and write it to
+// /data/ps5_autoloader together with autoload.txt. The unified autoloader that
+// ships inside the ElNino tile reads /data/ps5_autoloader/autoload.txt on every
+// boot, so later runs need no USB stick and no network for the payloads.
+const AUTOLOAD14_DIR = '/data/ps5_autoloader';
+const AUTOLOAD14_CHUNK = 0xe000;
+const AUTOLOAD14_NAMES = ['kstuff-ng-fastrace.elf', 'nexHEN-PS5.elf', 'shadowmountplus-14.xx.elf'];
+const AUTOLOAD14_TXT = [
+  'kstuff-ng-fastrace.elf',
+  '!5000',
+  'nexHEN-PS5.elf',
+  '!5000',
+  'shadowmountplus-14.xx.elf',
+  '',
+].join('\n');
+
+function autoload14_xhr(url) {
+  try {
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', url, false);
+    xhr.overrideMimeType('text/plain; charset=x-user-defined');
+    xhr.send(null);
+    if (xhr.status !== 200) return null;
+    const text = xhr.responseText || '';
+    if (text.length < 0x1000) return null;
+    if (text.charCodeAt(0) !== 0x7f || text.charCodeAt(1) !== 0x45 ||
+        text.charCodeAt(2) !== 0x4c || text.charCodeAt(3) !== 0x46) return null;
+    const out = new Uint8Array(text.length);
+    for (let i = 0; i < text.length; i++) {
+      const c = text.charCodeAt(i);
+      out[i] = c >= 0xf780 ? (c - 0xf780 + 0x80) : (c & 0xff);
+    }
+    return out;
+  } catch (e) {
+    return null;
+  }
+}
+
+function autoload14_fetch(name) {
+  const urls = [
+    CHAIN_BASE + 'payloads/' + name,
+    'https://raw.githubusercontent.com/PSH5JB/PSH5/main/ps5_autoloader/' + name,
+    'https://psh5jb.github.io/PSH5/ps5_autoloader/' + name,
+  ];
+  for (let i = 0; i < urls.length; i++) {
+    const bytes = autoload14_xhr(urls[i]);
+    if (bytes) return bytes;
+  }
+  throw new Error('fetch failed: ' + name);
+}
+
+function autoload14_write(path, bytes) {
+  return with_arena(() => {
+    const name = alloc_string(path);
+    const fd = native_syscall(SYSCALL.open, [name, O_CREAT | O_WRONLY | O_TRUNC, 0x1ff]);
+    if (fd < 0n) throw new Error('open ' + path + ' (' + to_hex(fd) + ')');
+    try {
+      let done = 0;
+      while (done < bytes.length) {
+        const n = Math.min(AUTOLOAD14_CHUNK, bytes.length - done);
+        const mark = arena_mark();
+        try {
+          const buf = malloc(n);
+          write_buffer(buf, bytes.subarray(done, done + n));
+          const w = native_syscall(SYSCALL.write, [fd, buf, n]);
+          if (w <= 0n) throw new Error('write ' + path + ' (' + to_hex(w) + ')');
+          done += Number(w);
+        } finally {
+          arena_release(mark);
+        }
+      }
+      return done;
+    } finally {
+      native_syscall(SYSCALL.close, [fd]);
+    }
+  });
+}
+
+async function autoload14_save() {
+  with_arena(() => {
+    native_syscall(SYSCALL.mkdir, [alloc_string(AUTOLOAD14_DIR), 0x1ff]);
+  });
+  let total = 0;
+  for (let i = 0; i < AUTOLOAD14_NAMES.length; i++) {
+    const name = AUTOLOAD14_NAMES[i];
+    const bytes = autoload14_fetch(name);
+    const wrote = autoload14_write(AUTOLOAD14_DIR + '/' + name, bytes);
+    total += wrote;
+    logger.info('autoload: ' + name + ' ' + wrote + ' B');
+  }
+  write_file(AUTOLOAD14_DIR + '/autoload.txt', AUTOLOAD14_TXT);
+  return AUTOLOAD14_NAMES.length + ' payloads, ' + total + ' B -> ' + AUTOLOAD14_DIR;
 }
 //#endregion
 
