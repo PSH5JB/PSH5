@@ -1,0 +1,9 @@
+# PS5 14.xx autoload — same layout the 13.60 Relapse chain wrote to /data/ps5_autoloader.
+# Read by the unified autoloader bundled in the ElNino tile (HOST00014).
+# Copy this folder to the USB root, or leave it here for USB-free boots after @sync.
+kstuff-ng-fastrace.elf
+!5000
+nexHEN-PS5.elf
+!5000
+shadowmountplus-14.xx.elf
+@sync
