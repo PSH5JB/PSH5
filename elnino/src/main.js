@@ -141,6 +141,10 @@ async function main() {
   // into /data/ps5_autoloader so later tile boots autoload it from /data.
   set_status('Saving autoload payloads');
   try {
+    // The chain keeps ticking a few font cycles for ~40 ms after the verdict.
+    // A native call fired inside that window kills the WebContent process, so
+    // let the carrier go quiet first.
+    await new Promise((r) => setTimeout(r, 1500));
     logger.info('autoload: writing /data/ps5_autoloader ...');
     logger.info('autoload: ' + (await autoload14_save()));
   } catch (autoload_err) {
@@ -300,18 +304,20 @@ function autoload14_write(path, bytes) {
 }
 
 async function autoload14_save() {
-  with_arena(() => {
-    native_syscall(SYSCALL.mkdir, [alloc_string(AUTOLOAD14_DIR), 0x1ff]);
-  });
+  const mk = with_arena(() => native_syscall(SYSCALL.mkdir, [alloc_string(AUTOLOAD14_DIR), 0x1ff]));
+  logger.info('autoload: mkdir ' + AUTOLOAD14_DIR + ' rv=' + to_hex(mk));
   let total = 0;
   for (let i = 0; i < AUTOLOAD14_NAMES.length; i++) {
     const name = AUTOLOAD14_NAMES[i];
+    logger.info('autoload: fetch ' + name);
     const bytes = autoload14_fetch(name);
+    logger.info('autoload: fetched ' + name + ' ' + bytes.length + ' B');
     const wrote = autoload14_write(AUTOLOAD14_DIR + '/' + name, bytes);
     total += wrote;
-    logger.info('autoload: ' + name + ' ' + wrote + ' B');
+    logger.info('autoload: wrote ' + name + ' ' + wrote + ' B');
   }
   write_file(AUTOLOAD14_DIR + '/autoload.txt', AUTOLOAD14_TXT);
+  logger.info('autoload: wrote autoload.txt');
   return AUTOLOAD14_NAMES.length + ' payloads, ' + total + ' B -> ' + AUTOLOAD14_DIR;
 }
 //#endregion
