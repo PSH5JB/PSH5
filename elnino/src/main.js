@@ -149,20 +149,21 @@ async function main() {
     // bytes, so the ELF is corrupt/truncated. raw.githubusercontent.com serves
     // it raw: application/octet-stream, real Content-Length, no gzip, 200 direct
     // (no redirect). Change the owner/repo/branch here if you fork or rename.
-    const TILE_URL = 'https://raw.githubusercontent.com/PSH5JB/PSH5/main/elnino/payloads/ps514wkal-v1.0.7.elf';
-    // Default: hand the Home-Screen autoloader installer to elfldr, so the
-    // console gets the offline tile the way the 13.60 Relapse setup worked
-    // (chain -> elfldr -> installer -> AppCache -> /data/elnino_autoloader/autoload.elf).
-    // ?pld=1 restores the plain Payload Manager handoff.
-    const wantPld = /[?&]pld=1\b/.test(window.location.search || '');
-    const pmUrl = wantPld
-      ? 'http://167.99.91.255/elnino/payloads/pldmgr_v0.6.6.elf'
-      : TILE_URL;
+    const TILE_URL = 'https://raw.githubusercontent.com/PSH5JB/PSH5/main/elnino/payloads/ps514wkal-v1.0.7-psh.elf';
+    // Default: load PS5 Payload Manager (pldmgr v0.6.6) from this host - it
+    // serves its web UI on the console at http://<PS5-IP>:8084/ (the app's
+    // deeplink). ?tile=1 (or ?pld=0) hands the Home-Screen autoloader tile
+    // installer to elfldr instead; ?pld=1 is accepted as an explicit name
+    // for the default.
+    const wantTile = /[?&](?:tile=1|pld=0)\b/.test(window.location.search || '');
+    const pmUrl = wantTile
+      ? TILE_URL
+      : 'http://167.99.91.255/elnino/payloads/pldmgr_v0.6.6.elf';
     const dest = 'http://127.0.0.1:9021/?uri=' + encodeURIComponent(pmUrl);
     logger.info('');
-    logger.info(wantPld
-      ? '=== Jailbreak complete - loading PS5 Payload Manager v0.6.6 now ==='
-      : '=== Jailbreak complete - installing the PS5 14.xx JB tile now ===');
+    logger.info(wantTile
+      ? '=== Jailbreak complete - installing the PS5 14.xx JB tile now ==='
+      : '=== Jailbreak complete - loading PS5 Payload Manager v0.6.6 now ===');
     logger.info(`via elfldr: ${dest}`);
     setTimeout(() => { try { window.location.href = dest; } catch (e) {} }, 3000);
   } catch (e) {
